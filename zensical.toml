@@ -12,4 +12,5 @@ nav = [
     { "Data sources" = "ml/data-sources.md" },
     { "Data analysis" = "ml/data-analysis/index.md" },
     { "Training data" = "ml/training-data.md" },
+    { "Features" = "ml/features.md" },
 ]

@@ -58,6 +58,7 @@ convention = "google"
 "tests/**" = ["S101", "D"]
 # Notebook cells end with a bare expression that Jupyter displays.
 "data_analysis/**" = ["B018"]
+"experiments/**" = ["B018"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

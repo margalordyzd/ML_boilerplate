@@ -88,8 +88,8 @@ How well does a plain logistic regression on `Amount` and `V1`..`V28` rank fraud
 
 ## Status
 
-- **State:** planned
-- **Approved by user on:** n/a
+- **State:** approved
+- **Approved by user on:** 2026-12-04
 - **Headline result:** <fill in after run, or `n/a — abandoned: <reason>`>
 - **Persisted report:** <backend locator after `project.put`, or `n/a — backend did not expose a locator`>
 - **Audit findings:** n/a — audit not run
