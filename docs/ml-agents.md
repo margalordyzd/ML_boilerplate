@@ -49,20 +49,53 @@ runs in an isolated environment. Their scratch output goes to the ignored
 
 ## Order and iterations
 
-```text
-1 ml-scoper (pass A: setup + scope brief)
-2 ml-data-engineer (sources, governance, EDA)
-1 ml-scoper (pass B: lock modeling decisions)          <- iteration 1
-3 ml-training-data-builder
-  ml-leakage-reviewer (review 1)                       <- loop until CLEAR
-4 ml-feature-engineer
-  ml-leakage-reviewer (review 2)                       <- loop until CLEAR
-5 ml-model-developer (baseline -> experiments -> selection)  <- experiment loop
-  ml-eval-reviewer                                     <- loop until READY
-  user sign-off
-6 ml-deployment-engineer
-7+8 ml-production-ops                                  <- continual loop
+The diagram shows the end-to-end flow. Rectangles are step agents, hexagons
+are the read-only reviewers, and the rounded node is your sign-off. Solid
+arrows are the forward path; dashed arrows are the loops that send work back.
+
+```mermaid
+flowchart TD
+    A["1. ml-scoper<br/>pass A: setup + scope brief"]
+    B["2. ml-data-engineer<br/>sources, governance, EDA"]
+    C["1. ml-scoper<br/>pass B: lock modeling decisions"]
+    D["3. ml-training-data-builder<br/>labels, dedup, splitter"]
+    R1{{"ml-leakage-reviewer<br/>review 1: the split"}}
+    E["4. ml-feature-engineer<br/>design note, DataOps pipeline"]
+    R2{{"ml-leakage-reviewer<br/>review 2: features"}}
+    F["5. ml-model-developer<br/>baseline, experiments, selection"]
+    R3{{"ml-eval-reviewer<br/>overfitting, baseline, calibration"}}
+    S(["User sign-off"])
+    G["6. ml-deployment-engineer<br/>packaging, parity tests"]
+    H["7+8. ml-production-ops<br/>monitoring, retraining, rollouts"]
+
+    A --> B --> C --> D --> R1
+    R1 -- CLEAR --> E --> R2
+    R2 -- CLEAR --> F --> R3
+    R3 -- READY FOR SIGN-OFF --> S --> G --> H
+
+    R1 -. BLOCKED: split or sampling .-> D
+    R1 -. BLOCKED: validation scheme wrong .-> C
+    R2 -. BLOCKED: features .-> E
+    F -. new feature idea .-> E
+    R3 -. NOT READY .-> F
+    R3 -. metric or criteria wrong .-> C
+    G -. compression changes predictions .-> F
+    H -. drift or trigger: new candidate .-> D
+    H -. changed business goal .-> A
 ```
+
+Reading the diagram:
+
+- **Scope ↔ data.** `ml-scoper` runs twice. Pass B locks the metric,
+  baseline and validation scheme after the EDA shows what the data contains.
+- **Gates.** Nothing moves past a reviewer until it returns `CLEAR` (leakage)
+  or `READY FOR SIGN-OFF` (evaluation). Reviewers only report; the owning
+  agent fixes.
+- **Experiment loop.** Inside step 5, each experiment is one change:
+  evaluate → audit → record outcome → next idea from the backlog.
+- **Continual loop.** After deployment, `ml-production-ops` feeds new
+  candidates back through steps 3–5 and both reviewers before any shadow,
+  canary or A/B test.
 
 1. **Scope ↔ data.** `ml-scoper` writes the scope brief before data work,
    then runs again after the EDA to lock metric, baseline and validation
