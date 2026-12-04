@@ -49,20 +49,20 @@ Does an L2 penalty strength chosen inside each training fold raise mean average 
 
 - With 38 training frauds in fold 1's first inner split, the inner AP that picks `C` is itself noisy.
 - `V1`..`V28` were fitted on both days together, so every AP is optimistic.
-- This is one of 5 candidates compared with the baseline on the same three
-  windows (plus the heuristic reference). The best of five is optimistic
+- This is one of 4 candidates compared with the baseline on the same three
+  windows (plus the heuristic reference). (`05_adaboost` was dropped by the owner.) The best of four is optimistic
   from selection; there is no untouched sign-off window (owner's choice).
 - Each window holds about 100 frauds; a mean-AP win can hide a losing fold,
   so all three fold values are reported.
 
 ## Status
 
-- **State:** approved
+- **State:** done (selected)
 - **Approved by user on:** 2026-12-04
-- **Headline result:** <fill in after run, or `n/a — abandoned: <reason>`>
-- **Persisted report:** <backend locator after `project.put`, or `n/a — backend did not expose a locator`>
-- **Audit findings:** n/a — audit not run
-- **Implication for next iteration:** <fill in after run — what it suggests to try next. For abandonment: one line on what the abandonment teaches (e.g., "rules out monotonic-NN direction without paid GPU env")>
+- **Headline result:** mean AP 0.793 ± 0.058 (0.739 / 0.855 / 0.784); above the baseline (0.586) in every fold (+0.381 / +0.150 / +0.089); highest mean AP of the 4 candidates, 0.003 above `06_xgboost`, which wins folds 1 and 3. C = 0.001 chosen in every fold. Brier 0.00090 (baseline 0.00090); cost €16,760.86 over the 3 windows (baseline €17,416.36). `V1`..`V28` were fitted on both days, so every AP is optimistic.
+- **Persisted report:** mlflow · tracking: sqlite:///mlflow.db · experiment: 1 · run: e55a7d360a0b475f972b1d0d95a86f82
+- **Audit findings:** n/a — audit not run: no skore report can be stored (skore 0.29.1 with skrub 0.12, owner option A); the tracked study is the evaluation of record (`docs/mlflow.md`, Known limitation)
+- **Implication for next iteration:** selected by the pre-registered rule (highest mean AP). Two flags: C sits on the lower edge of the grid and the inner AP rises as C falls in every fold, so the optimum may lie below 0.001 (a new experiment, which would add a comparison); and the strong penalty compresses the probabilities (fold 1 rows scored 0.01 to 0.1 are 98 % fraud), so the owner's rule catches 0 of 50 frauds under €5 in fold 1. Calibration (07) addresses the second. Details: `docs/ml/model-report.md`.
 
 ## Notebooks
 

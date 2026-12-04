@@ -41,20 +41,20 @@ Does Platt (sigmoid) calibration, fitted inside each training fold, improve the 
 - The calibration slice is the later part of each training fold; with a falling fraud rate it may calibrate to a rate that differs again in the test window.
 - If no candidate beats the baseline, the baseline itself is calibrated.
 - `V1`..`V28` were fitted on both days together, so every AP is optimistic.
-- This is one of 5 candidates compared with the baseline on the same three
-  windows (plus the heuristic reference). The best of five is optimistic
+- This is one of 4 candidates compared with the baseline on the same three
+  windows (plus the heuristic reference). (`05_adaboost` was dropped by the owner.) The best of four is optimistic
   from selection; there is no untouched sign-off window (owner's choice).
 - Each window holds about 100 frauds; a mean-AP win can hide a losing fold,
   so all three fold values are reported.
 
 ## Status
 
-- **State:** approved
+- **State:** done (kept: mean Brier improves)
 - **Approved by user on:** 2026-12-04
-- **Headline result:** <fill in after run, or `n/a — abandoned: <reason>`>
-- **Persisted report:** <backend locator after `project.put`, or `n/a — backend did not expose a locator`>
-- **Audit findings:** n/a — audit not run
-- **Implication for next iteration:** <fill in after run — what it suggests to try next. For abandonment: one line on what the abandonment teaches (e.g., "rules out monotonic-NN direction without paid GPU env")>
+- **Headline result:** Platt map on `02_logistic_tuned_c`. AP unchanged (mean 0.793; the map is increasing). Mean Brier 0.000901 → 0.000799 (−11 %), so it is kept under the approved rule, but fold 1 gets worse (0.00112 → 0.00122; mean predicted rate 0.46 times the observed rate) while folds 2 and 3 improve (0.00081 → 0.00067, 0.00077 → 0.00050). Cost €16,977.97 over the 3 windows (uncalibrated €16,760.86); frauds caught 181 against 139. `V1`..`V28` were fitted on both days, so every AP is optimistic.
+- **Persisted report:** mlflow · tracking: sqlite:///mlflow.db · experiment: 1 · run: e156819843d143d38660cf903efc2628
+- **Audit findings:** n/a — audit not run: no skore report can be stored (skore 0.29.1 with skrub 0.12, owner option A); the tracked study is the evaluation of record (`docs/mlflow.md`, Known limitation)
+- **Implication for next iteration:** the mean Brier gain hides a losing fold: the map fitted on fold 1's short inner windows (slope 0.99, intercept −0.85) lowers probabilities that were already too low, while folds 2 and 3 get the expected stretch (slopes 2.8 and 2.6). Details: `docs/ml/model-report.md`.
 
 ## Notebooks
 

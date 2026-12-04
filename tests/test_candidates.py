@@ -7,6 +7,7 @@ import pytest
 from ml_project.candidates import (
     BASELINE_CANDIDATE,
     CANDIDATES,
+    DROPPED_CANDIDATES,
     Candidate,
     TunedScorer,
     _grid,
@@ -16,7 +17,7 @@ from ml_project.candidates import (
     platt_candidate,
 )
 from ml_project.data import AMOUNT_COLUMN, PCA_COLUMNS, RAW_COLUMNS, TIME_COLUMN
-from ml_project.study import PLATT_STEM, _resolve, main
+from ml_project.study import PLATT_BASES, PLATT_STEM, SCORERS, _resolve, main
 
 
 def make_frame(n: int = 400, seed: int = 0) -> pl.DataFrame:
@@ -48,10 +49,19 @@ def test_registered_grids_match_the_approved_design_notes() -> None:
         "02_logistic_tuned_c": 4,
         "03_hist_gradient_boosting": 4,
         "04_random_forest": 8,
-        "05_adaboost": 4,
         "06_xgboost": 4,
     }
     assert not any(candidate.calibrate for candidate in CANDIDATES.values())
+
+
+def test_dropped_candidates_cannot_be_run_or_calibrated() -> None:
+    assert DROPPED_CANDIDATES == {"05_adaboost"}
+    for stem in DROPPED_CANDIDATES:
+        assert stem not in CANDIDATES
+        assert stem not in SCORERS
+        assert stem not in PLATT_BASES
+        with pytest.raises(SystemExit):
+            main(["--stem", stem, "--git-commit", "x"])
 
 
 def test_tuned_scorer_selects_a_grid_point_from_inner_windows() -> None:

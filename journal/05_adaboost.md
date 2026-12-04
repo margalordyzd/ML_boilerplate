@@ -58,12 +58,12 @@ Does AdaBoost with shallow trees, tuned inside each training fold, raise mean av
 
 ## Status
 
-- **State:** approved
+- **State:** abandoned (dropped by the owner)
 - **Approved by user on:** 2026-12-04
-- **Headline result:** <fill in after run, or `n/a — abandoned: <reason>`>
-- **Persisted report:** <backend locator after `project.put`, or `n/a — backend did not expose a locator`>
-- **Audit findings:** n/a — audit not run
-- **Implication for next iteration:** <fill in after run — what it suggests to try next. For abandonment: one line on what the abandonment teaches (e.g., "rules out monotonic-NN direction without paid GPU env")>
+- **Headline result:** n/a — abandoned: dropped by the owner on 2026-12-04. The approved grid ran for over 5 hours on one core without finishing and the run was killed; no result exists. It is not part of the comparison, which counts 4 candidates against the baseline. The experiment script and smoke test were removed and the candidate is no longer registered (`ml_project.candidates.DROPPED_CANDIDATES`); this note stays as the record.
+- **Persisted report:** mlflow · tracking: sqlite:///mlflow.db · experiment: 1 · run: 34fe3a5b516e44558cfb10a3bd66771c (status KILLED, no metrics)
+- **Audit findings:** n/a — no result to audit
+- **Implication for next iteration:** scikit-learn's AdaBoost fits its trees one after another on one core; with inner tuning and label-delay re-tuning on up to 192,216 rows it does not fit the compute budget. Boosting is covered by `03` and `06`.
 
 ## Notebooks
 

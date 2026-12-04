@@ -29,13 +29,8 @@ import numpy as np
 import polars as pl
 import skrub
 from sklearn.base import BaseEstimator
-from sklearn.ensemble import (
-    AdaBoostClassifier,
-    HistGradientBoostingClassifier,
-    RandomForestClassifier,
-)
+from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.tree import DecisionTreeClassifier
 
 from ml_project.data import TARGET_COLUMN, TIME_COLUMN
 from ml_project.evaluation import FloatArray, MetricValue, average_precision
@@ -104,23 +99,6 @@ def _random_forest(point: GridPoint) -> BaseEstimator:
         max_features="sqrt",
         random_state=SEED,
         n_jobs=-1,
-    )
-
-
-def _adaboost(point: GridPoint) -> BaseEstimator:
-    """Build the AdaBoost model of candidate 05.
-
-    Args:
-        point: Grid point with ``n_estimators`` and ``learning_rate``.
-
-    Returns:
-        An unfitted ``AdaBoostClassifier`` on depth-2 trees.
-    """
-    return AdaBoostClassifier(
-        estimator=DecisionTreeClassifier(max_depth=2),
-        n_estimators=int(point["n_estimators"] or 50),
-        learning_rate=float(point["learning_rate"] or 1.0),
-        random_state=SEED,
     )
 
 
@@ -201,12 +179,6 @@ CANDIDATES: Mapping[str, Candidate] = {
             _grid(n_estimators=(200, 400), max_depth=(8, 16), min_samples_leaf=(1, 10)),
         ),
         Candidate(
-            "05_adaboost",
-            "adaboost",
-            _adaboost,
-            _grid(n_estimators=(100, 300), learning_rate=(0.1, 0.5)),
-        ),
-        Candidate(
             "06_xgboost",
             "xgboost",
             _xgboost,
@@ -214,7 +186,14 @@ CANDIDATES: Mapping[str, Candidate] = {
         ),
     )
 }
-"""Candidates compared with the baseline on mean average precision."""
+"""Candidates compared with the baseline on mean average precision.
+
+``05_adaboost`` is not registered: the owner dropped it from the comparison
+after its approved grid ran for over five hours on one core without finishing
+(see ``journal/05_adaboost.md``).
+"""
+DROPPED_CANDIDATES: frozenset[str] = frozenset({"05_adaboost"})
+"""Approved stems the owner later removed from the comparison."""
 BASELINE_CANDIDATE = Candidate(
     "01_logistic_baseline", "logistic_baseline", _logistic, ({"C": 1.0},)
 )

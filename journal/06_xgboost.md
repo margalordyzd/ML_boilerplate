@@ -50,20 +50,20 @@ Does XGBoost with a fixed number of trees, tuned inside each training fold, rais
 - XGBoost needs the OpenMP runtime on macOS (`libomp`); without it the library does not load.
 - Multi-threaded tree building can differ slightly between runs; the residual nondeterminism is recorded.
 - `V1`..`V28` were fitted on both days together, so every AP is optimistic.
-- This is one of 5 candidates compared with the baseline on the same three
-  windows (plus the heuristic reference). The best of five is optimistic
+- This is one of 4 candidates compared with the baseline on the same three
+  windows (plus the heuristic reference). (`05_adaboost` was dropped by the owner.) The best of four is optimistic
   from selection; there is no untouched sign-off window (owner's choice).
 - Each window holds about 100 frauds; a mean-AP win can hide a losing fold,
   so all three fold values are reported.
 
 ## Status
 
-- **State:** approved
+- **State:** done (not selected)
 - **Approved by user on:** 2026-12-04
-- **Headline result:** <fill in after run, or `n/a — abandoned: <reason>`>
-- **Persisted report:** <backend locator after `project.put`, or `n/a — backend did not expose a locator`>
-- **Audit findings:** n/a — audit not run
-- **Implication for next iteration:** <fill in after run — what it suggests to try next. For abandonment: one line on what the abandonment teaches (e.g., "rules out monotonic-NN direction without paid GPU env")>
+- **Headline result:** mean AP 0.790 ± 0.011 (0.777 / 0.797 / 0.795); above the baseline in every fold; smallest spread; 0.003 below `02` on the mean but above it in folds 1 and 3. Brier 0.00056; cost €13,237.80 over the 3 windows. `V1`..`V28` were fitted on both days, so every AP is optimistic.
+- **Persisted report:** mlflow · tracking: sqlite:///mlflow.db · experiment: 1 · run: c7af472bd73045fa9ba8b715735384d4
+- **Audit findings:** n/a — audit not run: no skore report can be stored (skore 0.29.1 with skrub 0.12, owner option A); the tracked study is the evaluation of record (`docs/mlflow.md`, Known limitation)
+- **Implication for next iteration:** not selected by the mean-AP rule; the runner-up, and steadier across folds and label-delay gaps than `02`. Details: `docs/ml/model-report.md`.
 
 ## Notebooks
 
