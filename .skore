@@ -1,0 +1,27 @@
+{
+  "workspace": {
+    "env_manager": "uv",
+    "package": null,
+    "tabular": null,
+    "skore_mode": null,
+    "notebooks": null,
+    "site": null,
+    "env": {
+      "managed": true
+    },
+    "git": {
+      "autocommit": "off",
+      "snapshot": null
+    },
+    "loop": {
+      "stage": null,
+      "stem": null
+    },
+    "setup": {
+      "env": "done",
+      "workspace": null,
+      "editable": "done",
+      "git": "done"
+    }
+  }
+}
