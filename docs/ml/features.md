@@ -5,8 +5,8 @@ Status: step 4 (feature engineering), as built for the baseline experiment
 journal (§ Modeling decisions), the [scope](scope.md), the
 [training data](training-data.md) and the
 [exploratory data analysis](data-analysis/index.md). The pipeline is
-declared and smoke-tested; no model has been fitted for results and nothing
-has been evaluated yet (step 5).
+declared and smoke-tested. Its step 5 evaluation is in the
+[model report](model-report.md).
 
 ## Model inputs
 
@@ -60,8 +60,11 @@ The pipeline is a skrub DataOps graph in `src/ml_project/pipeline.py`
 (`build_learner`). Its layers are:
 
 1. **Source.** The learner takes the `data/` folder as its `data_dir` input.
-   `load_baseline_frame` loads `transactions-keep@20261204T141009Z` and checks
-   it against its lineage digest. `to_training_data` then separates inputs,
+   `load_baseline_frame` loads `transactions-keep@20261204T141009Z` after
+   checking its Parquet file against the digest pinned in
+   `ml_project.pipeline.DATASET_SHA256` (`c0894198…3e8b94af`) and then
+   against its lineage entry. A rebuild that changes the rows fails instead
+   of silently changing results; any other snapshot is rejected. `to_training_data` then separates inputs,
    labels, `Time` and `copies`. Both steps are row-wise or exact-row
    identities: nothing is fitted on the full frame.
 2. **Inputs and target.** The inputs (exactly `Amount`, `V1`..`V28`) are
@@ -86,7 +89,7 @@ in Git).
 | Test | Checks |
 | --- | --- |
 | `tests/smoke/test_01_logistic_baseline.py` | On the real dataset: fits on rows with `Time` < 21,600 s (12,340 rows, 55 frauds), predicts the next hour (1,831 rows, 3 frauds) with no earlier rows added. Exactly one probability pair per row, classes `[0, 1]`, finite values in [0, 1], and average precision above the window's fraud rate, which is average precision's chance level. |
-| `tests/test_pipeline.py` | The fitted scaler and model see exactly `log1p_Amount` and `V1`..`V28`, never `Time` or `copies`. Predictions are unchanged when `Class` and `Time` change in the rows scored. Scaler statistics come from the training rows only. The attached splitter gives 3 expanding folds with every training time before every test time. `log_amount` is row-wise and rejects negative, missing, infinite or NaN amounts and any other column set. |
+| `tests/test_pipeline.py` | The loader rejects a file off the pinned digest and an unpinned snapshot. Through `skrub.cross_validate` on synthetic data, each fold's scaler has seen exactly that fold's training rows, and corrupting fold 1's test rows (labels flipped, inputs scaled) leaves fold 1's coefficients unchanged. The fitted scaler and model see exactly `log1p_Amount` and `V1`..`V28`, never `Time` or `copies`. Predictions are unchanged when `Class` and `Time` change in the rows scored. Scaler statistics come from the training rows only. The attached splitter gives 3 expanding folds with every training time before every test time. `log_amount` is row-wise and rejects negative, missing, infinite or NaN amounts and any other column set. |
 
 ## Open points for later steps
 
@@ -96,10 +99,11 @@ in Git).
   (tested), but the deployment entry point needs its own input binding for
   `Amount` and `V1`..`V28` that reuses `log_amount` and the fitted scaler and
   model.
-- **Copy weights (step 5).** The `1 / copies` sensitivity view is not part of
-  the graph. If it is attached as a scoring weight, it must come from the
-  same split rows as `X` and must not reach the model.
-- **Calibration (step 5).** No calibration step is added. Whether the
-  probabilities hold up in later windows, given that the fraud rate falls
-  from 0.308 % in the first training fold to 0.124 %–0.202 % in the test
-  windows, is measured in step 5.
+- **Copy weights (step 5, done).** The `1 / copies` view is computed outside
+  the graph by `ml_project.evaluation.fold_metrics` from each test window's
+  own rows; it never reaches the model. Results: [model report](model-report.md).
+- **Calibration (step 5, measured).** No calibration step is in the
+  baseline. The [model report](model-report.md) measures it per fold; a
+  Platt-calibrated candidate is listed there.
+- **Step 5 feedback: no feature change.** See the
+  [model report](model-report.md#generalization-and-feature-importance).

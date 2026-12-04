@@ -24,3 +24,9 @@
 | Baseline | logistic |
 | Baseline note | logistic regression on Amount and V1..V28 |
 | Folds | 3 |
+
+## History
+
+| Stem | Intent | Status | Headline result | Report | Design note |
+| --- | --- | --- | --- | --- | --- |
+| 01_logistic_baseline | Locked baseline: logistic regression on `log1p(Amount)` and `V1`..`V28` | running | mean AP 0.586 (0.359 / 0.705 / 0.695) | mlflow · tracking: sqlite:///mlflow.db · experiment: 1 · run: 452e4e1d7b0f4f8a88c8d22a9d9c199d | [01_logistic_baseline](01_logistic_baseline.md) |

@@ -28,11 +28,12 @@ import skrub
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
-from ml_project.data import AMOUNT_COLUMN
+from ml_project.data import AMOUNT_COLUMN, DataValidationError, file_sha256
 from ml_project.splitting import ExpandingWindowSplit
 from ml_project.training_data import (
     INPUT_COLUMNS,
     DuplicatePolicy,
+    dataset_relative_path,
     load_training_dataset,
     to_training_data,
 )
@@ -41,6 +42,13 @@ SNAPSHOT_ID = "20261204T141009Z"
 """Raw snapshot the baseline dataset ``transactions-keep@<id>`` is built from."""
 DUPLICATE_POLICY = DuplicatePolicy.KEEP
 """Duplicate policy of the baseline dataset (every row kept)."""
+DATASET_SHA256 = "c08941980a5940ff127d174f07067063756c586dc2496e631ce9d3e40e8b94af"
+"""Pinned Parquet digest of ``transactions-keep@20261204T141009Z``.
+
+The lineage file can be rewritten by a rebuild; this constant cannot, so a
+rebuild that changes the rows fails loudly instead of silently changing every
+reported number.
+"""
 LOG_AMOUNT_COLUMN = "log1p_Amount"
 """Name of the input that replaces ``Amount``: ``log(1 + Amount)``."""
 N_SPLITS = 3
@@ -56,16 +64,36 @@ SCORING = "average_precision"
 
 
 def load_baseline_frame(data_dir: str, snapshot_id: str) -> pl.DataFrame:
-    """Load the versioned baseline dataset after checking its lineage.
+    """Load the versioned baseline dataset after checking its pinned digest.
+
+    The Parquet file must match :data:`DATASET_SHA256` before it is read, and
+    then its lineage entry and schema (:func:`load_training_dataset`).
 
     Args:
         data_dir: Root of the local ``data/`` folder.
-        snapshot_id: Raw snapshot the dataset was built from.
+        snapshot_id: Raw snapshot the dataset was built from; only
+            :data:`SNAPSHOT_ID` has a pinned digest.
 
     Returns:
         The validated transactions in raw file order, every row kept.
+
+    Raises:
+        DataValidationError: If ``snapshot_id`` has no pinned digest, or the
+            dataset file differs from :data:`DATASET_SHA256`, its lineage or
+            the schema.
     """
-    return load_training_dataset(snapshot_id, DUPLICATE_POLICY, Path(data_dir))
+    if snapshot_id != SNAPSHOT_ID:
+        raise DataValidationError(
+            f"No pinned digest for snapshot {snapshot_id!r}; only {SNAPSHOT_ID!r} "
+            "is pinned in ml_project.pipeline.DATASET_SHA256"
+        )
+    root = Path(data_dir)
+    path = root / dataset_relative_path(snapshot_id, DUPLICATE_POLICY)
+    if path.is_file() and file_sha256(path) != DATASET_SHA256:
+        raise DataValidationError(
+            f"{path} does not match the pinned digest {DATASET_SHA256}"
+        )
+    return load_training_dataset(snapshot_id, DUPLICATE_POLICY, root)
 
 
 def log_amount(inputs: pl.DataFrame) -> pl.DataFrame:

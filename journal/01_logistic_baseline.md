@@ -90,10 +90,10 @@ How well does a plain logistic regression on `Amount` and `V1`..`V28` rank fraud
 
 - **State:** approved
 - **Approved by user on:** 2026-12-04
-- **Headline result:** <fill in after run, or `n/a — abandoned: <reason>`>
-- **Persisted report:** <backend locator after `project.put`, or `n/a — backend did not expose a locator`>
+- **Headline result:** mean average precision 0.586 over the three folds (0.359 / 0.705 / 0.695, sd 0.197); chance 0.0016; best-single-input heuristic 0.566 (0.540 / 0.665 / 0.494). Inputs `V1`..`V28` were fitted on both days, so every AP is optimistic.
+- **Persisted report:** mlflow · tracking: sqlite:///mlflow.db · experiment: 1 · run: 452e4e1d7b0f4f8a88c8d22a9d9c199d (the skore report is not written yet: its storage location is an open owner choice)
 - **Audit findings:** n/a — audit not run
-- **Implication for next iteration:** <fill in after run — what it suggests to try next. For abandonment: one line on what the abandonment teaches (e.g., "rules out monotonic-NN direction without paid GPU env")>
+- **Implication for next iteration:** fold 1 overfits (training AP 0.835 against test 0.359, unstable coefficients) and collapses under a label-delay gap, so a per-fold tuned regularisation strength comes first; the top probability bins are over-confident, so calibration is worth testing. Details: `docs/ml/model-report.md`.
 
 ## Notebooks
 

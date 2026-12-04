@@ -1,17 +1,29 @@
 import math
+from pathlib import Path
 
 import numpy as np
 import polars as pl
 import pytest
+import skrub
 
-from ml_project.data import AMOUNT_COLUMN, PCA_COLUMNS, RAW_COLUMNS, TIME_COLUMN
+from ml_project.data import (
+    AMOUNT_COLUMN,
+    PCA_COLUMNS,
+    RAW_COLUMNS,
+    TIME_COLUMN,
+    DataValidationError,
+)
 from ml_project.pipeline import (
+    DUPLICATE_POLICY,
     LOG_AMOUNT_COLUMN,
     N_SPLITS,
+    SNAPSHOT_ID,
     build_learner,
+    load_baseline_frame,
     log_amount,
 )
-from ml_project.training_data import INPUT_COLUMNS
+from ml_project.splitting import ExpandingWindowSplit
+from ml_project.training_data import INPUT_COLUMNS, dataset_relative_path
 
 EXPECTED_FEATURES = [LOG_AMOUNT_COLUMN, *PCA_COLUMNS]
 
@@ -129,3 +141,63 @@ def test_attached_splitter_is_the_locked_expanding_window() -> None:
         assert list(split["X_train"].columns) == list(INPUT_COLUMNS)
         previous_train_rows = len(train_idx)
     assert splits[0]["row_indices_train"].tolist() == list(range(100))
+
+
+def test_load_baseline_frame_rejects_a_file_off_the_pinned_digest(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / dataset_relative_path(SNAPSHOT_ID, DUPLICATE_POLICY)
+    path.parent.mkdir(parents=True)
+    make_frame().write_parquet(path)
+    with pytest.raises(DataValidationError, match="pinned digest"):
+        load_baseline_frame(str(tmp_path), SNAPSHOT_ID)
+
+
+def test_load_baseline_frame_rejects_an_unpinned_snapshot(tmp_path: Path) -> None:
+    with pytest.raises(DataValidationError, match="No pinned digest"):
+        load_baseline_frame(str(tmp_path), "20990101T000000Z")
+
+
+def _cross_validate(frame: pl.DataFrame) -> list[skrub.SkrubLearner]:
+    """Fit the learner on each locked fold of ``frame``; return fitted learners."""
+    results = skrub.cross_validate(
+        build_learner(), {"transactions": frame}, return_learner=True
+    )
+    return list(results["learner"])
+
+
+def test_cross_validation_fits_each_fold_on_its_training_rows_only() -> None:
+    frame = make_frame()
+    times = frame[TIME_COLUMN].to_numpy()
+    folds = list(ExpandingWindowSplit(n_splits=N_SPLITS).split(times, times=times))
+    learners = _cross_validate(frame)
+    assert len(learners) == N_SPLITS
+    for learner, (train_idx, _) in zip(learners, folds, strict=True):
+        scaler = learner.find_fitted_estimator("standardize").transformer_
+        assert scaler.n_samples_seen_ == len(train_idx)
+
+
+def test_corrupting_test_rows_leaves_the_fold_model_unchanged() -> None:
+    frame = make_frame()
+    times = frame[TIME_COLUMN].to_numpy()
+    _, test_idx = next(
+        ExpandingWindowSplit(n_splits=N_SPLITS).split(times, times=times)
+    )
+    in_test = pl.Series(np.isin(np.arange(frame.height), test_idx))
+    corrupted = frame.with_columns(
+        pl.when(in_test)
+        .then(1 - pl.col("Class"))
+        .otherwise(pl.col("Class"))
+        .alias("Class"),
+        *(
+            pl.when(in_test)
+            .then(pl.col(name) * 100.0)
+            .otherwise(pl.col(name))
+            .alias(name)
+            for name in INPUT_COLUMNS
+        ),
+    )
+    clean = _cross_validate(frame)[0].find_fitted_estimator("logistic_regression")
+    dirty = _cross_validate(corrupted)[0].find_fitted_estimator("logistic_regression")
+    assert np.array_equal(clean.coef_, dirty.coef_)
+    assert np.array_equal(clean.intercept_, dirty.intercept_)
