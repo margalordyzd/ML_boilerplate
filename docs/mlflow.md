@@ -125,6 +125,15 @@ pass `NullTracker()` or a fake to avoid depending on MLflow.
    the seed, if the provider supports one, and repeat evaluations when you need
    to compare results.
 
+## Skore reports
+
+The workspace policy in `.skore` sets `skore_mode` to `mlflow`, so skore
+reports are stored in the same MLflow store as the tracked runs (by default
+`sqlite:///mlflow.db`). Skore and the skills tooling live in the `agent`
+dependency group (`uv sync --group agent`); the skills CLI re-runs itself in
+that group. Change the mode with `python -m skore_skills policy set skore_mode
+<local|hub|mlflow>`.
+
 ## Not included
 
 No MLflow server deployment, authentication, CI integration, serving

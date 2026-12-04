@@ -3,7 +3,7 @@
     "env_manager": "uv",
     "package": null,
     "tabular": null,
-    "skore_mode": null,
+    "skore_mode": "mlflow",
     "notebooks": null,
     "site": null,
     "env": {
