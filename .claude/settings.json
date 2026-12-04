@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(uv run --with skore python -m skore_skills *)",
+      "Bash(uv run python -m skore_skills *)"
+    ]
+  }
+}

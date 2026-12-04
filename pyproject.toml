@@ -5,8 +5,14 @@ description = "A framework-neutral starting point for machine learning projects.
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "matplotlib>=3.11.2",
+    "pandas>=3.1.2",
+    "polars>=2.2.0",
+    "pyarrow>=26.0.1",
     "pydantic>=2,<3",
     "pydantic-settings>=2.7,<3",
+    "seaborn>=0.13.2",
+    "skrub>=0.12.0",
 ]
 
 [project.scripts]
@@ -49,6 +55,8 @@ convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "D"]
+# Notebook cells end with a bare expression that Jupyter displays.
+"data_analysis/**" = ["B018"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
