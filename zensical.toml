@@ -1,0 +1,11 @@
+[project]
+site_name = "ML project"
+site_description = "Development and design guide for the ML project template."
+docs_dir = "docs"
+site_dir = "site"
+nav = [
+    { "Overview" = "index.md" },
+    { "ML workflow" = "ml-workflow.md" },
+    { "ML agents" = "ml-agents.md" },
+    { "MLflow tracking" = "mlflow.md" },
+]

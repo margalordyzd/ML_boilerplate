@@ -1,0 +1,37 @@
+default_install_hook_types: [pre-commit, commit-msg]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-case-conflict
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+      - id: check-json
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: Ruff lint
+        entry: uv run --locked --all-extras ruff check --force-exclude
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: Ruff format
+        entry: uv run --locked --all-extras ruff format --check --force-exclude
+        language: system
+        types_or: [python, pyi]
+      - id: ty
+        name: ty type check
+        entry: uv run --locked --all-extras ty check src tests
+        language: system
+        pass_filenames: false
+        types_or: [python, pyi]
+      - id: commitizen
+        name: Conventional Commit message
+        entry: uv run --locked --all-extras cz check --allow-abort --commit-msg-file
+        language: system
+        stages: [commit-msg]
