@@ -1,0 +1,69 @@
+[project]
+name = "ml-project"
+version = "0.1.0"
+description = "A framework-neutral starting point for machine learning projects."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2,<3",
+    "pydantic-settings>=2.7,<3",
+]
+
+[project.scripts]
+ml-project = "ml_project.cli:main"
+
+[project.optional-dependencies]
+mlflow = [
+    "mlflow>=3,<4",
+]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "commitizen>=4,<5",
+    "pre-commit>=4,<5",
+    "pytest>=8,<10",
+    "pytest-cov>=6,<8",
+    "ruff>=0.11,<1",
+    "ty>=0.0.1,<1",
+    "zensical>=0.0.1,<1",
+]
+notebooks = [
+    "ipykernel>=6,<8",
+    "jupyterlab>=4,<5",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+extend-exclude = [".claude/skills"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "D", "S", "NPY", "RUF"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-config --strict-markers"
+
+[tool.coverage.run]
+source = ["ml_project"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+
+[tool.commitizen]
+name = "cz_conventional_commits"
+version_provider = "uv"
+tag_format = "v$version"
+update_changelog_on_bump = true
+major_version_zero = true
