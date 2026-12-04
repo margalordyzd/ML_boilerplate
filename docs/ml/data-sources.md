@@ -37,9 +37,9 @@ listed under [Open questions](#open-questions).
 - **Why:** an immutable original is the audit anchor. At 150 MB the CSV loads, digest check included,
   in under a second with Polars (0.19 s measured on the registering
   workstation), so no conversion is needed for exploration.
-- **Derived data:** a columnar copy (for example Parquet under
-  `data/processed/`) is a step 3 choice. It must be rebuilt from `raw/` plus
-  code and recorded in `data/processed/lineage.json`.
+- **Derived data:** step 3 builds Parquet copies under `data/processed/`
+  from `raw/` plus code, recorded in `data/processed/lineage.json`. See
+  [Training data](training-data.md#dataset-versions).
 
 ### Processing mode and latency
 

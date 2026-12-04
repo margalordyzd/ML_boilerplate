@@ -88,7 +88,7 @@ def load_manifest(snapshot_id: str, data_dir: Path = DATA_DIR) -> SnapshotManife
         raise DataValidationError(f"Invalid manifest {path}: {error}") from error
 
 
-def _sha256_of(path: Path) -> str:
+def file_sha256(path: Path) -> str:
     """Return the SHA-256 hex digest of a file, read in chunks.
 
     Args:
@@ -134,7 +134,7 @@ def resolve_snapshot_path(
         raise DataValidationError(f"Manifest path leaves the data folder: {path}")
     if not path.is_file():
         raise DataValidationError(f"Raw snapshot file not found: {path}")
-    if _sha256_of(path) != entry.sha256:
+    if file_sha256(path) != entry.sha256:
         raise DataValidationError(f"SHA-256 mismatch for {source_id!r} at {path}")
     return path
 
