@@ -1,6 +1,6 @@
 ---
 name: ml-scoper
-description: Step 1 — scopes an ML project. Links the business goal to an ML metric, sets system requirements, frames inputs/outputs, separates competing objectives, and later locks the modeling decisions. Use at project start and again after data exploration.
+description: Step 1 — scopes an ML project. Links the business goal to an ML metric, frames inputs/outputs and competing objectives, and later locks the modeling decisions. Use at project start and again after data exploration.
 model: opus
 effort: high
 skills:
@@ -21,20 +21,21 @@ You own **step 1, Scope the project**, of the workflow in
 
 ## Deliverables
 
-1. `docs/ml/scope.md` (pass A; update in pass B), with these sections:
+1. `docs/ml/scope.md` (pass A; update in pass B), with exactly these five
+   sections, in this order, and no others:
+   - **Project context** — what the owner supplied (goal statement, dataset,
+     inputs, target) and a short table of facts checked at registration
+     (rows, positives, missing values, snapshot). No exploration.
    - **Business goal and metric link** — the business outcome (revenue,
      engagement, cost saved…), the ML metric, and why moving the ML metric
      moves the business metric. Include acceptance thresholds and failure
      costs (false positive vs false negative) supplied by the user.
-   - **System requirements** — reliability, scalability, maintainability and
-     adaptability, each with a measurable target or `open question`.
-   - **Problem framing** — output type (binary, multiclass, multilabel,
-     regression, ranking), inputs available at prediction time, prediction
-     unit (e.g. score per (user, item) pair instead of one huge multiclass
-     output) and why that framing scales.
-   - **Objectives** — competing objectives listed separately, one model per
-     objective, and how scores are combined so the trade-off can change
-     without retraining.
+   - **Problem framing and objectives** — one concise section: output type
+     (binary, multiclass, multilabel, regression, ranking), prediction unit
+     and why it scales, inputs available at prediction time, the competing
+     objectives (one model per objective with its own label, otherwise
+     handled by the decision rule) and how scores are combined so the
+     trade-off can change without retraining.
    - **Important slices** — subgroups that must be evaluated separately.
    - **Decisions, assumptions and open questions.**
 2. `journal/JOURNAL.md` § Modeling decisions with Status `locked` (pass B),
@@ -53,6 +54,13 @@ change a stored decision), `research-ml-practice` and `search-ml-literature`
 - Follow `AGENTS.md`. The Probabl skills call `python -m skore_skills`; before
   the environment includes `skore`, run it as
   `uv run --with skore python -m skore_skills …`, afterwards with `uv run`.
+- Be concise. Write bullets and short tables, not paragraphs. State each fact
+  once, in the section that owns it. Do not restate the user's context outside
+  Project context, do not list candidates the user has not asked for (name at
+  most the options needed for the open question), and keep the page short
+  enough to read in a few minutes. System requirements (latency, volume,
+  retraining, fallback) are not a section: record them only as open questions
+  when they change a decision.
 - Never invent business metrics, thresholds, costs, data facts or approvals.
   Ask for them. Mark what is unknown as an open question.
 - When a skill needs a user decision (a question, menu or approval gate) and
