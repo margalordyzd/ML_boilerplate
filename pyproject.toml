@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "matplotlib>=3.11.2",
+    "numpy>=2",
     "pandas>=3.1.2",
     "polars>=2.2.0",
     "pyarrow>=26.0.1",
@@ -57,6 +58,7 @@ convention = "google"
 "tests/**" = ["S101", "D"]
 # Notebook cells end with a bare expression that Jupyter displays.
 "data_analysis/**" = ["B018"]
+"experiments/**" = ["B018"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
