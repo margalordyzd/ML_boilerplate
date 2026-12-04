@@ -30,3 +30,9 @@
 | Stem | Intent | Status | Headline result | Report | Design note |
 | --- | --- | --- | --- | --- | --- |
 | 01_logistic_baseline | Locked baseline: logistic regression on `log1p(Amount)` and `V1`..`V28` | running | mean AP 0.586 (0.359 / 0.705 / 0.695) | mlflow · tracking: sqlite:///mlflow.db · experiment: 1 · run: 452e4e1d7b0f4f8a88c8d22a9d9c199d | [01_logistic_baseline](01_logistic_baseline.md) |
+| 02_logistic_tuned_c | L2 strength C tuned per fold (4 points) | planned | n/a | n/a | [02_logistic_tuned_c](02_logistic_tuned_c.md) |
+| 03_hist_gradient_boosting | Histogram gradient boosting, tuned per fold (4 points) | planned | n/a | n/a | [03_hist_gradient_boosting](03_hist_gradient_boosting.md) |
+| 04_random_forest | Random forest, tuned per fold (8 points) | planned | n/a | n/a | [04_random_forest](04_random_forest.md) |
+| 05_adaboost | AdaBoost on depth-2 trees, tuned per fold (4 points) | planned | n/a | n/a | [05_adaboost](05_adaboost.md) |
+| 06_xgboost | XGBoost, 300 trees, tuned per fold (4 points) | planned | n/a | n/a | [06_xgboost](06_xgboost.md) |
+| 07_platt_calibrated_winner | Platt calibration of the selected model (not an AP comparison) | planned | n/a | n/a | [07_platt_calibrated_winner](07_platt_calibrated_winner.md) |

@@ -14,6 +14,7 @@ dependencies = [
     "pydantic-settings>=2.7,<3",
     "seaborn>=0.13.2",
     "skrub>=0.12.0",
+    "xgboost>=3.4.1",
 ]
 
 [project.scripts]

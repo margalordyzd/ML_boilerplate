@@ -25,6 +25,7 @@ from pathlib import Path
 
 import polars as pl
 import skrub
+from sklearn.base import BaseEstimator
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
@@ -59,6 +60,8 @@ HORIZON_SECONDS = 0.0
 """Locked lead from prediction time to the labelled event."""
 MAX_ITER = 1_000
 """Solver iteration limit, raised from the default only so lbfgs converges."""
+BASELINE_MODEL_STEP = "logistic_regression"
+"""Name of the model step in the graph (the baseline's name is kept)."""
 SCORING = "average_precision"
 """Locked comparison metric (area under the precision-recall curve)."""
 
@@ -131,14 +134,21 @@ def log_amount(inputs: pl.DataFrame) -> pl.DataFrame:
 def build_learner(
     data_dir_preview: str | Path | None = None,
     snapshot_id: str = SNAPSHOT_ID,
+    estimator: BaseEstimator | None = None,
+    model_step: str = BASELINE_MODEL_STEP,
 ) -> skrub.SkrubLearner:
-    """Declare the unfitted logistic-regression baseline.
+    """Declare the unfitted pipeline: the logistic baseline by default.
 
     Args:
         data_dir_preview: Optional ``data/`` folder used only to preview the
             graph while it is declared. Leave ``None`` to declare it without
             data; the folder is then supplied as ``data_dir`` at fit time.
         snapshot_id: Raw snapshot of the versioned dataset to load.
+        estimator: Unfitted classifier with ``predict_proba`` that replaces
+            the baseline's ``LogisticRegression(max_iter=MAX_ITER)``. The
+            source, inputs and standardization stay the same, so a candidate
+            changes only the model.
+        model_step: Name of the model step, used by ``find_fitted_estimator``.
 
     Returns:
         An unfitted learner. It takes ``{"data_dir": <path>}``, carries the
@@ -172,8 +182,9 @@ def build_learner(
     # the scaler and the model are fitted on each fold's training rows only.
     features = X.skb.apply_func(log_amount).skb.set_name("log_amount")
     scaled = features.skb.apply(StandardScaler()).skb.set_name("standardize")
-    predictions = scaled.skb.apply(LogisticRegression(max_iter=MAX_ITER), y=y)
-    predictions = predictions.skb.set_name("logistic_regression").skb.with_scoring(
+    model = LogisticRegression(max_iter=MAX_ITER) if estimator is None else estimator
+    predictions = scaled.skb.apply(model, y=y)
+    predictions = predictions.skb.set_name(model_step).skb.with_scoring(
         SCORING, name=SCORING
     )
     return predictions.skb.make_learner()

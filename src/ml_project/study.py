@@ -28,6 +28,14 @@ import skrub
 from sklearn.metrics import average_precision_score
 
 from ml_project import PROJECT_ROOT
+from ml_project.candidates import (
+    BASELINE_CANDIDATE,
+    CANDIDATES,
+    INNER_SPLITS,
+    Candidate,
+    TunedScorer,
+    platt_candidate,
+)
 from ml_project.config import TrackingSettings
 from ml_project.data import AMOUNT_COLUMN, TARGET_COLUMN, TIME_COLUMN
 from ml_project.evaluation import (
@@ -187,12 +195,55 @@ class BestSingleInputScorer:
         return self._sign * features[self._column].to_numpy().astype(np.float64)
 
 
-SCORERS: Mapping[str, Callable[[], FraudScorer]] = {
+PLATT_STEM = "07_platt_calibrated_winner"
+"""Stem of the Platt-calibrated version of the selected model."""
+PLATT_BASES: Mapping[str, Candidate] = {
+    BASELINE_CANDIDATE.stem: BASELINE_CANDIDATE,
+    **CANDIDATES,
+}
+"""Models that candidate 07 may calibrate, by stem."""
+
+
+def candidate_params(candidate: Candidate) -> dict[str, MetricValue]:
+    """Describe a tuned candidate for the run record.
+
+    Args:
+        candidate: The candidate.
+
+    Returns:
+        Model name, grid, inner splits, seed and calibration flag.
+    """
+    return {
+        "model": candidate.name,
+        "grid": json.dumps([dict(point) for point in candidate.grid]),
+        "inner_splits": INNER_SPLITS,
+        "inner_selection": "best mean inner AP; ties to the first grid point",
+        "class_weight": None,
+        "random_state": 0,
+        "platt": candidate.calibrate,
+        "features": "log1p(Amount), V1..V28, standardized per fold",
+    }
+
+
+def _tuned(candidate: Candidate) -> Callable[[], FraudScorer]:
+    """Return a factory of fresh tuned scorers for ``candidate``.
+
+    Args:
+        candidate: The candidate.
+
+    Returns:
+        A zero-argument callable building an unfitted :class:`TunedScorer`.
+    """
+    return lambda: TunedScorer(candidate)
+
+
+SCORERS: dict[str, Callable[[], FraudScorer]] = {
     "00_heuristic_best_single_input": BestSingleInputScorer,
     "01_logistic_baseline": lambda: LearnerScorer("logistic_baseline", build_learner),
+    **{stem: _tuned(candidate) for stem, candidate in CANDIDATES.items()},
 }
-"""Registered scorers by experiment stem."""
-SCORER_PARAMS: Mapping[str, Mapping[str, MetricValue]] = {
+"""Registered scorers by experiment stem (07 is built from ``--platt-base``)."""
+SCORER_PARAMS: dict[str, Mapping[str, MetricValue]] = {
     "00_heuristic_best_single_input": {
         "model": "best single input chosen by training AP (sign included)",
     },
@@ -204,6 +255,7 @@ SCORER_PARAMS: Mapping[str, Mapping[str, MetricValue]] = {
         "max_iter": MAX_ITER,
         "features": "log1p(Amount), V1..V28, standardized per fold",
     },
+    **{stem: candidate_params(candidate) for stem, candidate in CANDIDATES.items()},
 }
 
 
@@ -562,6 +614,13 @@ def track_study(
     per_fold = study["per_fold"]
     assert isinstance(per_fold, list)  # noqa: S101 - produced by run_study
     for row in per_fold:
+        tracker.log_params(
+            {
+                f"fold{row['fold']}_{key}": value
+                for key, value in row.items()
+                if isinstance(value, str)
+            }
+        )
         tracker.log_metrics(
             {
                 f"fold{row['fold']}_{key}": float(value)
@@ -598,28 +657,59 @@ def main(argv: list[str] | None = None) -> None:
         argv: Arguments; ``None`` reads ``sys.argv``.
     """
     parser = argparse.ArgumentParser(description=run_study.__doc__)
-    parser.add_argument("--stem", required=True, choices=sorted(SCORERS))
+    parser.add_argument("--stem", required=True, choices=sorted([*SCORERS, PLATT_STEM]))
     parser.add_argument("--git-commit", required=True, help="code commit SHA")
     parser.add_argument("--no-robustness", action="store_true")
+    parser.add_argument(
+        "--platt-base",
+        choices=sorted(PLATT_BASES),
+        help=f"selected model to calibrate; required for {PLATT_STEM}",
+    )
     arguments = parser.parse_args(argv)
+    if (arguments.stem == PLATT_STEM) != (arguments.platt_base is not None):
+        parser.error(f"--platt-base is required with {PLATT_STEM} and only with it")
     logging.basicConfig(
         level=logging.INFO, format="%(levelname)s %(name)s: %(message)s"
     )
     stem: str = arguments.stem
+    make_scorer, params = _resolve(stem, arguments.platt_base)
     frame = load_baseline_frame(str(DATA_DIR), SNAPSHOT_ID)
     settings = TrackingSettings()
     with tracking_run(settings, run_name=stem, tags={"stem": stem}) as tracker:
         study = run_study(
-            stem, SCORERS[stem], frame, robustness=not arguments.no_robustness
+            stem, make_scorer, frame, robustness=not arguments.no_robustness
         )
         study["tracking"] = _run_locator(settings)
-        track_study(tracker, study, arguments.git_commit, SCORER_PARAMS[stem])
+        track_study(tracker, study, arguments.git_commit, params)
     output = RESULTS_DIR / stem / "evaluation.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(
         json.dumps(study, indent=2, default=_json_default) + "\n", encoding="utf-8"
     )
     logger.info("Study %s written to %s; tracking %s", stem, output, study["tracking"])
+
+
+def _resolve(
+    stem: str, platt_base: str | None
+) -> tuple[Callable[[], FraudScorer], Mapping[str, MetricValue]]:
+    """Return the scorer factory and run parameters for a stem.
+
+    Args:
+        stem: Experiment stem.
+        platt_base: Stem of the model to calibrate, for :data:`PLATT_STEM`.
+
+    Returns:
+        The scorer factory and the parameters to log.
+
+    Raises:
+        ValueError: If ``stem`` is the calibrated stem without a base.
+    """
+    if stem != PLATT_STEM:
+        return SCORERS[stem], SCORER_PARAMS[stem]
+    if platt_base is None:
+        raise ValueError(f"{PLATT_STEM} needs a base model")
+    candidate = platt_candidate(PLATT_BASES[platt_base], PLATT_STEM)
+    return _tuned(candidate), {**candidate_params(candidate), "platt_base": platt_base}
 
 
 def _run_locator(settings: TrackingSettings) -> dict[str, str] | None:

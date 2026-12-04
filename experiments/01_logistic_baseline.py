@@ -28,20 +28,31 @@
 # encoding step (there are no categorical inputs).
 
 # %%
-"""Declare the unfitted logistic-regression baseline and draw its graph."""
+"""Evaluate the logistic-regression baseline on the three locked time folds."""
+
+import skore
 
 from ml_project import PROJECT_ROOT
 from ml_project.pipeline import build_learner
 
 STEM = "01_logistic_baseline"
 DATA_DIR = PROJECT_ROOT / "data"
-RESULTS = PROJECT_ROOT / "scratch" / "results" / STEM
 
-learner = build_learner()
-learner.report(
-    eval=False,
-    open=False,
-    overwrite=True,
-    output_dir=RESULTS / "pipeline",
+# %%
+project = skore.Project(
+    name="ml-project",
+    mode="mlflow",
+    tracking_uri=f"sqlite:///{PROJECT_ROOT / 'mlflow.db'}",
 )
-learner
+
+# %% [markdown]
+# Each fold fits on every transaction before its cut and scores the next
+# window. Average precision is the comparison metric. `V1`..`V28` were fitted
+# on both days together, so every fold's score is somewhat optimistic.
+
+# %%
+learner = build_learner()
+report = skore.evaluate(learner, data={"data_dir": str(DATA_DIR)})
+report.checks.summarize()
+project.put(STEM, report)
+report

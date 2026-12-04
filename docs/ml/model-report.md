@@ -186,31 +186,47 @@ each training fold.
 
 ## Candidates (listed before running; not run)
 
+The owner approved C1 to C3 and added a random forest, AdaBoost and XGBoost.
+Each candidate has its own design note in `journal/`, waiting for formal
+approval. None has been run.
+
 Selection rule, fixed before any candidate runs (option A of the training
 data note, owner's choice):
 
-- **Comparisons.** At most **2 candidates are compared with the baseline on
-  mean AP** (C1 and C2). C3 changes probabilities only, not the ranking, so
-  it is not an AP comparison. Together with the heuristic reference, the
-  report makes 3 AP comparisons on the same three windows; `ml-eval-reviewer`
-  checks this count.
-- **Tuning inside each fold only.** Hyperparameters are chosen per outer
-  fold on inner expanding-window splits built from that fold's training
-  times only (`ExpandingWindowSplit(n_splits=2).split(X_train,
-  times=times[train_idx])`), scored by inner mean AP, then refitted on the
-  whole training fold. The outer test window is never used to tune.
+- **Comparisons.** **5 candidates are compared with the baseline on mean
+  AP**: `02`, `03`, `04`, `05` and `06`. The heuristic is a reference, not a
+  candidate. `07` changes probabilities only (Platt scaling is monotone), so
+  it is **not** an AP comparison. `ml-eval-reviewer` checks this count.
+- **One change each.** Every candidate keeps the baseline's inputs and
+  standardization and changes only the estimator (or, for `02`, its
+  penalty strength). No class weights, no resampling (locked), so
+  probabilities stay at the natural fraud rate for the decision rule.
+- **Tuning inside each fold only.** Per outer fold, every grid point is
+  scored by mean AP on `ExpandingWindowSplit(n_splits=2).split(X_train,
+  times=times[train_idx])`, built from that fold's training times only. The
+  best point (ties: first in the order listed) is refitted on the whole
+  training fold and scored once on the outer test window. The outer test
+  windows are never used to tune. Inner splits see 38 then 81 training
+  frauds in outer fold 1, 81 then 191 in fold 2, and 146 then 281 in fold 3.
+  Fold 3's inner windows coincide with outer folds 1 and 2 (its own
+  training rows only).
+- **Seeds.** `random_state=0` everywhere a model takes one.
 - **Acceptance.** A candidate is accepted only if its mean AP over the three
-  outer folds is higher than 0.586. All three fold APs, the sensitivity views
-  and the slices above are reported for it. A candidate that wins the mean
-  but loses a fold is flagged, not hidden.
+  outer folds is higher than 0.586. All three fold APs and every view above
+  are reported for it. A candidate that wins the mean but loses a fold is
+  flagged, not hidden.
 - **No untouched holdout.** The owner chose not to keep a sign-off window, so
-  the selected candidate's mean AP is slightly optimistic from selection.
+  the selected candidate's mean AP is optimistic from selecting the best of
+  five.
 
-| Id | Proposed stem | Change against the baseline (one change each) | Inner grid | Why |
-| --- | --- | --- | --- | --- |
-| C1 | `02_logistic_tuned_c` | L2 strength C tuned per fold | C ∈ {0.001, 0.01, 0.1, 1} | Fold 1 overfits (training AP 0.835 vs test 0.359) and its coefficients are unstable. |
-| C2 | `03_hist_gradient_boosting` | `HistGradientBoostingClassifier` in place of the logistic regression, same inputs, no class weights, `early_stopping=False` (its built-in validation split is random, not time-ordered), `random_state=0` | learning rate ∈ {0.05, 0.1} × max leaf nodes ∈ {7, 31}, 200 iterations, L2 1.0 | Tests whether non-linear structure adds ranking power; must also report AP without recurring rows, since trees can memorise them. |
-| C3 | `04_<winner>_platt` | Sigmoid (Platt) calibration of whichever of the baseline, C1 or C2 is selected, fitted on inner out-of-fold predictions within the training fold | none | The decision rule needs calibrated `p`; the top bins are over-confident. Platt scaling is monotone, so AP is unchanged; it is kept only if mean Brier improves. |
+| Stem | Change against the baseline | Inner grid (points) | Fixed settings |
+| --- | --- | --- | --- |
+| `02_logistic_tuned_c` | `LogisticRegression` penalty strength tuned | C ∈ {0.001, 0.01, 0.1, 1} (4) | L2, `max_iter=1000` |
+| `03_hist_gradient_boosting` | `HistGradientBoostingClassifier` | learning rate ∈ {0.05, 0.1} × max leaf nodes ∈ {7, 31} (4) | 200 iterations, L2 1.0, `early_stopping=False` (its validation split is random, not time-ordered) |
+| `04_random_forest` | `RandomForestClassifier` | n_estimators ∈ {200, 400} × max_depth ∈ {8, 16} × min_samples_leaf ∈ {1, 10} (8) | `max_features="sqrt"` |
+| `05_adaboost` | `AdaBoostClassifier` on depth-2 trees | n_estimators ∈ {100, 300} × learning_rate ∈ {0.1, 0.5} (4) | base `DecisionTreeClassifier(max_depth=2)` |
+| `06_xgboost` | `XGBClassifier` | learning_rate ∈ {0.05, 0.1} × max_depth ∈ {3, 6} (4) | 300 trees, `tree_method="hist"`, no `scale_pos_weight`, no early stopping |
+| `07_platt_calibrated_winner` | Sigmoid calibration of the selected model, fitted on inner out-of-fold predictions within each training fold (`CalibratedClassifierCV(method="sigmoid", ensemble=False)`) | none | Kept only if mean Brier improves; isotonic is excluded because its ties can change AP |
 
 ## Selected model
 
@@ -244,6 +260,24 @@ changes (`-dirty`). Each run also wrote
 | `00_heuristic_best_single_input` | `e18bba041f894d5b8f923ecc0b161a15` |
 | `01_logistic_baseline` | `452e4e1d7b0f4f8a88c8d22a9d9c199d` |
 
-The skore report of `01_logistic_baseline` (the persisted evaluation
-report with its checks) is **not written yet**: where skore stores it is an
-open choice for the owner.
+### skore report: blocked by a library incompatibility
+
+The owner chose to store skore reports in the same MLflow store. The skore
+evaluation of `01_logistic_baseline` ran but **cannot be stored**, and its
+per-fold metrics are wrong, because of an incompatibility between skore
+0.29.1 and skrub 0.12.0 (both the latest releases):
+
+- skrub 0.12 renamed the key that holds a split's materialized inputs from
+  `_skrub_X` to `skrub.X` (and likewise for `y`).
+- skore 0.29.1 still reads `_skrub_y`, which keeps the **unsplit** labels
+  (284,807 rows) in every fold's report. All of skore's built-in metrics
+  (accuracy, precision, recall, ROC AUC, log loss, Brier) then fail on a
+  length mismatch, and so does the export to MLflow. The average precision
+  attached to the pipeline is computed correctly (mean 0.5864, std 0.1973,
+  identical to the study above).
+- With skrub 0.11, the fold labels are correct but the attached
+  average-precision scorer fails inside skore.
+
+The two failed export attempts are recorded in MLflow as runs `3186fa7a…`
+and `3d51450f…` with status `FAILED`; they hold no results. The study runs
+above remain the evaluation of record until this is resolved.
