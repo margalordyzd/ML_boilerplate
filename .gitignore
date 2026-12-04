@@ -24,3 +24,4 @@ site/
 mlflow.db
 mlruns/
 mlartifacts/
+scratch/
