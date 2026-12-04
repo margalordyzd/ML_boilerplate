@@ -8,4 +8,7 @@ nav = [
     { "ML workflow" = "ml-workflow.md" },
     { "ML agents" = "ml-agents.md" },
     { "MLflow tracking" = "mlflow.md" },
+    { "Scope" = "ml/scope.md" },
+    { "Data sources" = "ml/data-sources.md" },
+    { "Data analysis" = "ml/data-analysis/index.md" },
 ]
