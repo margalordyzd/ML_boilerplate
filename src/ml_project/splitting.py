@@ -1,9 +1,9 @@
 """Time-ordered cross-validation that mirrors the locked deployment.
 
-Deployment scores each transaction at authorization with a model refitted on
-every earlier labelled transaction. :class:`ExpandingWindowSplit` copies that:
-each fold trains on all rows before a cut on the ``Time`` value and tests on
-the next window of equal duration. Cuts fall on time values, never on row
+Deployment scores new rows with a model refitted on every earlier labelled
+row. :class:`ExpandingWindowSplit` copies that: each fold trains on all rows
+before a cut on the ``Time`` value and tests on the next window of equal
+duration. Cuts fall on time values, never on row
 positions, so rows that share one second (including exact copies) always land
 on the same side.
 
