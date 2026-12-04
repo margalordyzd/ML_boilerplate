@@ -134,6 +134,20 @@ dependency group (`uv sync --group agent`); the skills CLI re-runs itself in
 that group. Change the mode with `python -m skore_skills policy set skore_mode
 <local|hub|mlflow>`.
 
+### Known limitation: skore 0.29.1 with skrub 0.12.0
+
+skrub 0.12 renamed the per-split keys `_skrub_X` and `_skrub_y` to `skrub.X`
+and `skrub.y`. skore 0.29.1 still reads the old names, so every fold's report
+keeps the unsplit labels, its built-in metrics fail on a length mismatch and
+`project.put` fails. A score attached to the DataOps pipeline is still correct.
+
+Decision: until a skore release supports skrub 0.12, the MLflow-tracked study
+(`ml_project.study`, through the `ExperimentTracker`) is the evaluation of
+record, and skore reports and audits are skipped. Do not downgrade skrub or
+evaluate a substitute estimator only to obtain a skore report. Record the
+reason in the model report and re-run the skore evaluation and audit once
+skore supports the installed skrub.
+
 ## Not included
 
 No MLflow server deployment, authentication, CI integration, serving

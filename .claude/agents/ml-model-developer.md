@@ -48,6 +48,10 @@ Read `docs/ml/scope.md` (acceptance criteria, important slices),
      cause is fixed.
    - Count the comparisons once, after all candidates finished, and give that
      count to `ml-eval-reviewer`.
+   If skore cannot report the pipeline because of a version incompatibility
+   (see `docs/mlflow.md`, "Known limitation"), the tracked MLflow study is the
+   evaluation of record: skip the skore report and audit, state why in the
+   model report, and do not downgrade a dependency to work around it.
 3. **Offline evaluation beyond the headline**, as skore checks
    (`evaluate-ml-pipeline/references/custom-checks.md`) or audit cells:
    calibration (curve, Brier score), perturbation tests, invariance tests on
