@@ -92,7 +92,10 @@ Reading the diagram:
   or `READY FOR SIGN-OFF` (evaluation). Reviewers only report; the owning
   agent fixes.
 - **Experiment loop.** Inside step 5, each experiment is one change:
-  evaluate → audit → record outcome → next idea from the backlog.
+  evaluate → audit → record outcome → next idea from the backlog. Candidates
+  that do not depend on each other are listed first and evaluated in
+  parallel, not one after another; only a step that needs a result (selecting
+  the winner, calibrating it) waits for it.
 - **Continual loop.** After deployment, `ml-production-ops` feeds new
   candidates back through steps 3–5 and both reviewers before any shadow,
   canary or A/B test.
@@ -106,7 +109,7 @@ Reading the diagram:
    every fix until `CLEAR`.
 3. **Experiment loop (step 5).** Baseline first, then one change per
    experiment: evaluate → audit → record outcome → next idea from the
-   backlog. Feature changes go back through step 4 and leakage review 2.
+   backlog. Independent candidates run in parallel. Feature changes go back through step 4 and leakage review 2.
    Stop when the acceptance criteria in scope are met or the backlog is
    exhausted.
 4. **Evaluation loop.** A `NOT READY` verdict returns to `ml-model-developer`,
