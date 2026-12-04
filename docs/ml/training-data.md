@@ -16,7 +16,7 @@ only evaluation.
 | --- | --- |
 | Sampling | Use every row of the extract. No subsampling, no reweighting. |
 | Label | `Class` as supplied (1 = fraud). No relabelling, delay or censoring. |
-| Exact copies (1,081 rows, 19 frauds) | **Keep** every row. Copies share one `Time`, so no split separates them. Step 5 also reports AP with copies weighted `1 / copies` (sensitivity). |
+| Exact copies (1,081 rows, 19 frauds) | **Keep** every row. Copies share one `Time`, so no split separates them. Step 5 also reports AP with copies weighted `1 / copies` (sensitivity); `copies` ignores `Class` and is never a model input. |
 | Zero amounts (1,825 rows, 27 frauds) | **Keep**. Reported as a slice. |
 | Class imbalance | No resampling and no class weights for the baseline. Test windows are never resampled. |
 | Augmentation | None. |
@@ -65,7 +65,11 @@ weighted or reservoir sampling is applied, because:
 ## Duplicates
 
 Measured with `ml_project.training_data.copy_counts` on the full frame, before
-any split:
+any split. A row's `copies` is the number of rows with the same `Time`,
+`Amount` and `V1`..`V28`, itself included. `Class` is deliberately not part of
+that key, so the count can never depend on the label (leakage review 1, M3).
+On this snapshot the count equals the all-column count, because no two rows
+with the same time and inputs disagree on `Class`.
 
 | Fact | Value |
 | --- | --- |
@@ -97,7 +101,11 @@ any split:
   check if the two differ.
 - **The scope slice still exists.** "Rows that repeat an earlier row" is
   `copies > 1`. `copies` is an evaluation weight and slice key, never a
-  feature.
+  model input: production cannot know at authorization how many identical
+  rows will arrive in the same second.
+- **`DROP` stays strict.** The drop policy removes a row only when all 31
+  columns, `Class` included, match an earlier row. Rows with the same inputs
+  but different labels would both be kept (there are none in this snapshot).
 
 **Recurring feature vectors (not copies).** 4,383 vectors of
 `Amount` + `V1`..`V28` occur at two or more different `Time` values (12,456
@@ -232,6 +240,30 @@ and a meaningful sign-off window. The splitter supports B and C without code
 changes (B: pass only rows with `Time` < 129,594; C: score only the third
 pair). Until the owner chooses, A applies.
 
+### Step 5 hand-offs from leakage review 1
+
+The locked values do not change: 3 folds, gap 0 s, horizon 0 s. The items
+below are sensitivity checks and reporting duties for `ml-model-developer`.
+
+- **Label-delay sensitivity.** Report per-fold AP again with
+  `ExpandingWindowSplit(n_splits=3, gap=3_600)` and `gap=21_600`. The test
+  windows stay the same; only the most recent training rows are dropped.
+  Training frauds per fold become 103, 264 and 367 with a 1-hour gap, and
+  55, 217 and 350 with a 6-hour gap (146, 281 and 377 at gap 0).
+- **Recurring transactions.** In folds 1 and 3, report per-fold AP with and
+  without the test rows whose `Amount` + `V1`..`V28` vector already occurs
+  in that fold's training rows (1,523 and 1,610 rows, all legitimate).
+- **Fold edges.** Log the five edges from `splitter.window_edges(data.times)`
+  (0, 43,198, 86,396, 129,594 and 172,792 s) through the
+  `ExperimentTracker`, beside the dataset id and digest.
+- **Inner tuning splits.** Any tuning or calibration split inside a fold
+  is built only on that fold's training rows, for example
+  `ExpandingWindowSplit(n_splits=k).split(X_train, times=times[train_idx])`.
+  Its edges then come from training times only.
+- **PCA caveat.** Every reported AP states that `V1`..`V28` were fitted on
+  both days together, so each test window shares some information with its
+  inputs.
+
 ## Dataset versions
 
 Built with the `register-ml-data` layout. Files are under `data/`, ignored by
@@ -250,10 +282,12 @@ Git; lineage is in `data/processed/lineage.json`.
   Parquet in raw file order (so a row's position is its raw row number). It
   replaces the lineage entry for that file. A rebuild with the same code and
   Polars version gives the same digest (checked).
-- **Code version:** the current entries record commit `6bfea42…-dirty`
-  because the step 3 code is not committed yet. Rebuild both datasets after
-  the commit so the lineage names a clean commit; the data digests will not
-  change.
+- **Code version:** both entries were rebuilt after the step 3 commit and
+  record `cb3cb0b…-dirty`. They are dirty because the `copies` fix from
+  leakage review 1 is not committed yet. Rebuild both datasets once it is
+  committed, so the lineage names a clean commit. The rebuild after the fix
+  gave the same two digests, as expected: `copies` is computed when the data
+  is loaded, not stored in the Parquet file.
 - **Tracking:** each run logs `dataset_id`, the Parquet SHA-256 and
   `snapshot_id` through `ExperimentTracker.log_params`.
 
@@ -287,8 +321,10 @@ passed only as `times` and is never in `data.inputs`.
 | `ml_project.training_data` | Duplicate policy and copy counts, label construction, the split into inputs, labels and time key, and the versioned Parquet build with lineage. |
 | `ml_project.splitting` | `ExpandingWindowSplit` and `describe_folds`. |
 
-Tests: `tests/test_training_data.py` (copies, both policies, zero amounts
-kept, labels, missing values rejected, build and load round trip, tampered
+Tests: `tests/test_training_data.py` (copies, including that `copies`
+ignores `Class` and is unchanged when labels are flipped, both policies, rows
+with the same inputs but different labels kept by `DROP`, zero amounts kept,
+labels, missing values rejected, build and load round trip, tampered
 data and bad lineage rejected) and `tests/test_splitting.py` (fold order and
 expansion, no time overlap, rows sharing a second kept together, the
 boundary row going to the test side, the embargo, and rejection of invalid

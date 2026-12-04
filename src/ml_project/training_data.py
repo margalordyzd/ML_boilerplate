@@ -46,6 +46,8 @@ logger = logging.getLogger(__name__)
 
 INPUT_COLUMNS: tuple[str, ...] = (AMOUNT_COLUMN, *PCA_COLUMNS)
 """Columns known at authorization (locked): ``Amount`` and ``V1``..``V28``."""
+COPY_KEY_COLUMNS: tuple[str, ...] = (TIME_COLUMN, *INPUT_COLUMNS)
+"""Columns that define a copy for :func:`copy_counts`; ``Class`` is excluded."""
 COPIES_COLUMN = "copies"
 DATASET_NAME = "transactions"
 DATASET_FILE = "transactions.parquet"
@@ -62,7 +64,11 @@ class DuplicatePolicy(StrEnum):
     KEEP = "keep"
     """Keep every row: copies are treated as separate authorizations."""
     DROP = "drop"
-    """Keep the first row of each set of copies, in file order."""
+    """Keep the first row of each set of copies, in file order.
+
+    Rows are dropped only when all 31 columns, ``Class`` included, are equal,
+    so rows with the same inputs but different labels are both kept.
+    """
 
 
 @dataclass(frozen=True)
@@ -73,9 +79,10 @@ class TrainingData:
         inputs: ``Amount`` and ``V1``..``V28``; never ``Time`` or ``Class``.
         labels: ``Class``, 1 for fraud and 0 otherwise.
         times: ``Time`` in seconds; a sort and split key, not a feature.
-        copies: Number of rows identical to this one, itself included. Use
-            ``1 / copies`` as a sample weight to score as if copies were
-            collapsed; never use it as a feature.
+        copies: Number of rows with the same ``Time``, ``Amount`` and
+            ``V1``..``V28`` as this one, itself included; ``Class`` plays no
+            part. An evaluation weight (``1 / copies`` scores as if copies
+            were collapsed) and slice key only, never a model input.
     """
 
     inputs: pl.DataFrame
@@ -85,7 +92,13 @@ class TrainingData:
 
 
 def copy_counts(frame: pl.DataFrame) -> pl.Series:
-    """Count, for each row, the rows that are identical to it in every column.
+    """Count, for each row, the rows with the same time and inputs.
+
+    The key is ``Time``, ``Amount`` and ``V1``..``V28``. ``Class`` is left out
+    so the count never depends on the label. Because ``Time`` is in the key,
+    every row counted lies in the same second, so the count is the same
+    whichever fold the row falls in. Use it only as an evaluation weight or
+    slice key, never as a model input: it is not known at authorization.
 
     Args:
         frame: Validated transactions.
@@ -94,7 +107,9 @@ def copy_counts(frame: pl.DataFrame) -> pl.Series:
         A ``UInt32`` series named ``copies``, at least 1 for every row.
     """
     validate_transactions(frame)
-    return frame.select(pl.len().over(RAW_COLUMNS).alias(COPIES_COLUMN)).to_series()
+    return frame.select(
+        pl.len().over(COPY_KEY_COLUMNS).alias(COPIES_COLUMN)
+    ).to_series()
 
 
 def deduplicate(frame: pl.DataFrame, policy: DuplicatePolicy) -> pl.DataFrame:

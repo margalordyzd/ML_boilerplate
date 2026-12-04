@@ -61,6 +61,32 @@ def test_copy_counts_mark_exact_copies_only() -> None:
     assert copy_counts(make_frame()).to_list() == [1, 2, 2, 1, 1]
 
 
+def conflicting_frame() -> pl.DataFrame:
+    """Rows 1 and 2 share Time and inputs but carry different labels."""
+    return make_frame().with_columns(pl.Series("Class", [0, 1, 0, 0, 0]))
+
+
+def test_copy_counts_ignore_the_label() -> None:
+    assert copy_counts(conflicting_frame()).to_list() == [1, 2, 2, 1, 1]
+
+
+def test_copy_counts_unchanged_when_labels_are_flipped() -> None:
+    frame = make_frame()
+    flipped = frame.with_columns((1 - pl.col("Class")).alias("Class"))
+    assert copy_counts(flipped).equals(copy_counts(frame))
+
+
+def test_copy_counts_split_rows_that_differ_only_in_time() -> None:
+    frame = make_frame().with_columns(pl.Series("Time", [0.0, 1.0, 1.5, 1.5, 2.0]))
+    assert copy_counts(frame).to_list() == [1, 1, 1, 1, 1]
+
+
+def test_drop_policy_keeps_rows_whose_labels_differ() -> None:
+    frame = conflicting_frame()
+    result = deduplicate(frame, DuplicatePolicy.DROP)
+    assert result.equals(frame)
+
+
 def test_keep_policy_returns_frame_unchanged() -> None:
     frame = make_frame()
     assert deduplicate(frame, DuplicatePolicy.KEEP).equals(frame)
