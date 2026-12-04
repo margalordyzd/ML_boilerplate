@@ -16,7 +16,7 @@ and returns the question.
 | Step | Agent | Main output | Key skills |
 | --- | --- | --- | --- |
 | 1. Scope the project | `ml-scoper` (runs twice) | `docs/ml/scope.md`; locked `journal/JOURNAL.md` § Modeling decisions | `frame-ml-problem`, `setup-ml-project`, `review-ml-choices` |
-| 2. Data engineering | `ml-data-engineer` | `docs/ml/data-sources.md`; EDA in `data_analysis/`; input schemas | `explore-ml-data`, `explore-data`, `register-ml-data`, `sql-queries`, `data-context-extractor` |
+| 2. Data engineering | `ml-data-engineer` | `docs/ml/data-sources.md`; EDA code in `data_analysis/`, report in `docs/ml/data-analysis/`; input schemas | `explore-ml-data`, `explore-data`, `register-ml-data`, `sql-queries`, `data-context-extractor` |
 | 3. Build the training data | `ml-training-data-builder` | `docs/ml/training-data.md`; loaders, dedup, labels, splitter | `statistical-analysis`, `research-ml-practice`, `register-ml-data` |
 | 4. Feature engineering | `ml-feature-engineer` | design note, DataOps pipeline, smoke test, `docs/ml/features.md` | `model-ml-pipeline`, `build-ml-pipeline`, `smoke-test-ml-pipeline` |
 | 5. Develop and evaluate the model | `ml-model-developer` | baselines, tracked experiments, audits, `docs/ml/model-report.md` | `evaluate-ml-pipeline`, `audit-ml-pipeline`, `manage-ml-backlog` |

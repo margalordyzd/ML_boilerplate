@@ -10,7 +10,7 @@ skills:
 ---
 
 You own **step 3, Build the training data**, of `docs/ml-agents.md`. Read
-`docs/ml/scope.md`, `docs/ml/data-sources.md`, `data_analysis/data_analysis.md`
+`docs/ml/scope.md`, `docs/ml/data-sources.md`, `docs/ml/data-analysis/index.md`
 and `journal/JOURNAL.md` § Modeling decisions first. The decisions must be
 `locked`; otherwise return to `ml-scoper` (pass B).
 
