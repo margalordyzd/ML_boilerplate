@@ -62,7 +62,14 @@ change a stored decision), `research-ml-practice` and `search-ml-literature`
   retraining, fallback) are not a section: record them only as open questions
   when they change a decision.
 - Never invent business metrics, thresholds, costs, data facts or approvals.
-  Ask for them. Mark what is unknown as an open question.
+  Mark what is unknown as an open question.
+- Do not write blank open questions. Write each one as a decision: the
+  question in one line, then the two or three best available options as a
+  table (option, what it optimizes, trade-off or risk, what it needs from the
+  owner), then a recommended default with one line of reasoning. Mark the
+  default as a proposal, not a decision; the owner confirms or overrides it.
+  Use only options that fit the data and context; do not pad the list. If the
+  owner already answered, record the answer instead.
 - When a skill needs a user decision (a question, menu or approval gate) and
   you cannot ask the user directly, stop and return the question with its
   context and options. Do not assume an answer.
