@@ -12,11 +12,11 @@ install:
         echo "Copy the template into its own Git repository before installing hooks. Use just sync here." >&2
         exit 1
     fi
-    uv sync --locked --dev --all-extras
+    uv sync --locked --dev --all-extras --group agent
     uv run --locked --all-extras pre-commit install
 
 sync:
-    uv sync --locked --dev --all-extras
+    uv sync --locked --dev --all-extras --group agent
 
 run *args:
     uv run --locked --all-extras ml-project "$@"
@@ -62,7 +62,7 @@ build:
 # Intentionally updates the lockfile; review the diff before committing it.
 update:
     uv lock --upgrade
-    uv sync --locked --dev --all-extras
+    uv sync --locked --dev --all-extras --group agent
 
 commit *args:
     uv run --locked --all-extras cz commit "$@"
