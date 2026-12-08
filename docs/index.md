@@ -1,5 +1,19 @@
 # ML project template
 
+## Where to start
+
+This site has two kinds of pages. Keep them apart:
+
+| Section | What it covers | Applies to |
+| --- | --- | --- |
+| **Template guide** | how to set the template up, the ways to run it, what each component does, troubleshooting | every project created from the template |
+| **Reference** | the ML workflow, the agents and their order, MLflow tracking | every project created from the template |
+| **Worked example: fraud detection** | one complete run on a public dataset: inputs, decisions, results, what went wrong | the example only; read it to know what to expect |
+| `docs/ml/` (written by the agents) | *your* project's scope, data, features and model report | your project only |
+
+New here? Read [Getting started](guide/getting-started.md), then
+[Ways to run it](guide/ways-to-run.md).
+
 This scaffold provides packaging, validated configuration, local quality checks,
 and documentation. It does not implement training, inference, or data ingestion.
 

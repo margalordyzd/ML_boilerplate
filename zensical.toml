@@ -5,7 +5,19 @@ docs_dir = "docs"
 site_dir = "site"
 nav = [
     { "Overview" = "index.md" },
-    { "ML workflow" = "ml-workflow.md" },
-    { "ML agents" = "ml-agents.md" },
-    { "MLflow tracking" = "mlflow.md" },
+    { "Template guide" = [
+        { "Getting started" = "guide/getting-started.md" },
+        { "Ways to run it" = "guide/ways-to-run.md" },
+        { "Components" = "guide/components.md" },
+        { "Troubleshooting" = "guide/troubleshooting.md" },
+    ] },
+    { "Reference" = [
+        { "ML workflow" = "ml-workflow.md" },
+        { "ML agents" = "ml-agents.md" },
+        { "MLflow tracking" = "mlflow.md" },
+    ] },
+    { "Worked example: fraud detection" = [
+        { "Summary and results" = "example/index.md" },
+        { "Step-by-step walkthrough" = "example/walkthrough.md" },
+    ] },
 ]

@@ -57,6 +57,18 @@ upstream project setup, Just recipe, modeling, and publication guidance is not
 included because the other skills and this template already cover it. The
 upstream repository does not declare a license.
 
+## Documentation map
+
+- **Template guide** (applies to every project): [Getting started](docs/guide/getting-started.md),
+  [Ways to run it](docs/guide/ways-to-run.md), [Components](docs/guide/components.md)
+  and [Troubleshooting](docs/guide/troubleshooting.md).
+- **Reference**: [ML workflow](docs/ml-workflow.md), [ML agents](docs/ml-agents.md)
+  and [MLflow tracking](docs/mlflow.md).
+- **Worked example** (one real run, credit-card fraud; not part of your
+  project): [summary and results](docs/example/index.md) and the
+  [step-by-step walkthrough](docs/example/walkthrough.md). The example's own
+  artifacts live on the `dev/faud_detection` branch.
+
 ## Use as a standalone GitHub template
 
 This folder is the future repository root; the enclosing intake repository is
@@ -130,7 +142,8 @@ uv run jupyter lab
 2. Replace the `ML_PROJECT_` environment prefix and example variables.
 3. Update project metadata and the documentation site name; run `uv lock`.
 4. Add only task-specific libraries and domain modules. No demo training pipeline
-   or artificial model metrics are included. To use MLflow, follow the
+   or artificial model metrics are included; the agents create them for your
+   problem (see the [worked example](docs/example/index.md)). To use MLflow, follow the
    classical-ML or LLM steps in [MLflow tracking](docs/mlflow.md).
 5. Run `just check`, `just docs`, and `just build` before the first pull request.
 

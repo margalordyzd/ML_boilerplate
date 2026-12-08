@@ -1,6 +1,9 @@
 # Adding an ML workflow
 
-The following are design requirements for future work, not implemented features.
+These are the design requirements every ML project built from the template
+must meet. The [ML agents](ml-agents.md) apply them step by step; see
+[Ways to run it](guide/ways-to-run.md) for how to use them, or follow the
+list yourself.
 
 1. Define the prediction task, baseline, acceptance metrics, and failure costs.
 2. Record dataset provenance, access controls, retention, consent or legal basis,
